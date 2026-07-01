@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Maxi Yatzy</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #111;
+  color: white;
+}
+
+h1 {
+  text-align: center;
+  margin: 8px 0;
+  font-size: 18px;
+}
+
+#board {
+  display: grid;
+  grid-template-columns: 120px repeat(5, 1fr);
+  gap: 2px;
+  padding: 4px;
+  font-size: 11px;
+}
+
+.cell {
+  background: #222;
+  border: 1px solid #333;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.header {
+  background: #333;
+  font-weight: bold;
+}
+
+.cell span {
+  cursor: pointer;
+}
+
+#popup {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #000;
+  border-top: 2px solid #444;
+  padding: 10px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.hidden { display: none; }
+
+.option {
+  padding: 8px;
+  border: 1px solid #444;
+  margin: 5px 0;
+  background: #111;
+}
+
+.option:hover {
+  background: #222;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Maxi Yatzy</h1>
+<div id="board"></div>
+<div id="popup" class="hidden"></div>
+
+<script>
+const players = ["Fri", "Topp↓", "Bunn↑", "Ett kast", "Halvdel"];
+
+const cats = [
+"1","2","3","4","5","6","Bonus",
+"Ett par","To par","Tre like","Fire like","Fem like",
+"Hytte","Hus","Tårn",
+"Liten straight","Stor straight","Hel straight",
+"Sjanse","Yatzy"
+];
+
+let data = JSON.parse(localStorage.getItem("yatzy")) || {};
+
+const board = document.getElementById("board");
+const popup = document.getElementById("popup");
+
+function save(){
+  localStorage.setItem("yatzy", JSON.stringify(data));
+}
+
+function cell(txt, cls=""){
+  let d = document.createElement("div");
+  d.className = "cell " + cls;
+  d.innerHTML = txt;
+  return d;
+}
+
+function render(){
+  board.innerHTML = "";
+
+  board.appendChild(cell("Kategori","header"));
+  players.forEach(p => board.appendChild(cell(p,"header")));
+
+  cats.forEach(cat => {
+    board.appendChild(cell(cat,"header"));
+
+    players.forEach(p => {
+      let key = cat+"-"+p;
+      let val = data[key] ?? "";
+
+      let c = cell(`<span>${val || ""}</span>`);
+      c.onclick = () => open(cat, key);
+      board.appendChild(c);
+    });
+  });
+}
+
+function open(cat,key){
+  popup.classList.remove("hidden");
+  popup.innerHTML = `<h3>${cat}</h3>`;
+
+  const options = getOptions(cat);
+
+  options.forEach(o=>{
+    let div = document.createElement("div");
+    div.className = "option";
+    div.textContent = o.label;
+    div.onclick = ()=>{
+      data[key] = o.value;
+      save();
+      popup.classList.add("hidden");
+      render();
+    };
+    popup.appendChild(div);
+  });
+
+  let custom = document.createElement("div");
+  custom.className = "option";
+  custom.textContent = "Eget tall";
+  custom.onclick = ()=>{
+    let v = prompt("Poeng:");
+    if(v!==null){
+      data[key]=v;
+      save();
+      popup.classList.add("hidden");
+      render();
+    }
+  };
+  popup.appendChild(custom);
+
+  let del = document.createElement("div");
+  del.className = "option";
+  del.textContent = "Slett";
+  del.onclick = ()=>{
+    delete data[key];
+    save();
+    popup.classList.add("hidden");
+    render();
+  };
+  popup.appendChild(del);
+}
+
+function getOptions(cat){
+  switch(cat){
+    case "Liten straight": return [{label:"15",value:15}];
+    case "Stor straight": return [{label:"20",value:20}];
+    case "Hel straight": return [{label:"21",value:21}];
+    case "Yatzy": return [{label:"100",value:100}];
+    case "Bonus": return [{label:"100",value:100}];
+    case "Hytte":
+    case "Hus":
+    case "Tårn":
+      return [];
+    default:
+      return [];
+  }
+}
+
+render();
+</script>
+
+</body>
+</html>
